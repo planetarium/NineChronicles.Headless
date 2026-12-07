@@ -481,7 +481,8 @@ namespace NineChronicles.Headless.Executable
                         MinerCount = headlessConfig.MinerCount,
                         MinerBlockInterval = minerBlockInterval,
                         TxQuotaPerSigner = headlessConfig.TxQuotaPerSigner,
-                        MaxTransactionPerBlock = headlessConfig.MaxTransactionPerBlock
+                        MaxTransactionPerBlock = headlessConfig.MaxTransactionPerBlock,
+                        MinGasPrice = MinGasPriceStagePolicy.ParseMinGasPrice(headlessConfig.MinGasPrice)
                     };
                 var arenaMemoryCache = new StateMemoryCache();
                 string otlpEndpoint = Environment.GetEnvironmentVariable("OTLP_ENDPOINT") ?? "http://localhost:4317";

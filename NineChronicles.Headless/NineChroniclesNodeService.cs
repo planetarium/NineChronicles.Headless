@@ -15,6 +15,7 @@ using Libplanet.Headless.Hosting;
 using Libplanet.Net;
 using Libplanet.Store;
 using Libplanet.Store.Trie;
+using Libplanet.Types.Assets;
 using Microsoft.Extensions.Hosting;
 using Nekoyume.Blockchain;
 using Nekoyume.Blockchain.Policy;
@@ -85,7 +86,8 @@ namespace NineChronicles.Headless
             bool strictRendering = false,
             TimeSpan txLifeTime = default,
             int txQuotaPerSigner = 10,
-            AccessControlServiceOptions? acsOptions = null
+            AccessControlServiceOptions? acsOptions = null,
+            FungibleAssetValue? minGasPrice = null
         )
         {
             MinerPrivateKey = minerPrivateKey;
@@ -105,6 +107,20 @@ namespace NineChronicles.Headless
 
             IStagePolicy stagePolicy = new NCStagePolicy(
                 txLifeTime, txQuotaPerSigner, accessControlService);
+
+            // Staging-only: refuses transactions under the minimum gas price.  Block validation
+            // (consensus) is unchanged.  A zero or missing minimum keeps the previous behavior.
+            if (minGasPrice is { Sign: > 0 } price)
+            {
+                stagePolicy = new MinGasPriceStagePolicy(stagePolicy, price);
+                Log.Information(
+                    "[MinGasPriceStagePolicy] Enabled with minimum gas price {MinGasPrice}",
+                    price);
+            }
+            else
+            {
+                Log.Information("[MinGasPriceStagePolicy] Disabled");
+            }
 
             BlockRenderer = new BlockRenderer();
             ActionRenderer = new ActionRenderer();
@@ -223,7 +239,8 @@ namespace NineChronicles.Headless
                 strictRendering: properties.StrictRender,
                 txLifeTime: properties.TxLifeTime,
                 txQuotaPerSigner: properties.TxQuotaPerSigner,
-                acsOptions: properties.AccessControlServiceOptions
+                acsOptions: properties.AccessControlServiceOptions,
+                minGasPrice: properties.MinGasPrice
             );
             service.ConfigureContext(context);
             var meter = new Meter("NineChronicles");
