@@ -17,8 +17,9 @@ namespace NineChronicles.Headless
     /// below the node's minimum out of the stage (and out of <see cref="Iterate"/>, so that they
     /// are neither proposed nor re-broadcast by this node).
     /// <para>
-    /// This is a staging-only policy.  It does not change block validation (consensus) rules:
-    /// a block from another proposer containing such a transaction is still accepted.
+    /// This is a staging policy.  Block validation is a separate rule in Lib9c
+    /// (<c>MinGasPricePolicy</c>), which rejects such transactions on Odin and Heimdall from
+    /// its start index.  This policy keeps them out of the stage on any network.
     /// </para>
     /// <para>
     /// A transaction is refused when any of the following holds:

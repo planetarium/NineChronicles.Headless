@@ -194,6 +194,14 @@ namespace NineChronicles.Headless.Tests
                 () => new MinGasPriceStagePolicy(_inner.Object, FungibleAssetValue.FromRawValue(NCG, 1)));
         }
 
+        [Fact]
+        public void DefaultMinGasPrice_Matches_BlockRule()
+        {
+            Assert.Equal(
+                Nekoyume.Blockchain.Policy.MinGasPricePolicy.MinimumGasPrice,
+                (long)MinGasPriceStagePolicy.DefaultMinGasPrice.RawValue);
+        }
+
         private static FungibleAssetValue Mead(string raw) =>
             FungibleAssetValue.FromRawValue(Currencies.Mead, BigInteger.Parse(raw));
 

@@ -108,8 +108,8 @@ namespace NineChronicles.Headless
             IStagePolicy stagePolicy = new NCStagePolicy(
                 txLifeTime, txQuotaPerSigner, accessControlService);
 
-            // Staging-only: refuses transactions under the minimum gas price.  Block validation
-            // (consensus) is unchanged.  A zero or missing minimum keeps the previous behavior.
+            // Staging: refuses transactions under the minimum gas price.  Block validation is
+            // Lib9c's MinGasPricePolicy.  A zero minimum turns this staging check off.
             if (minGasPrice is { Sign: > 0 } price)
             {
                 stagePolicy = new MinGasPriceStagePolicy(stagePolicy, price);
