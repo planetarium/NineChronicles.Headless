@@ -8,6 +8,7 @@ using Libplanet.Net;
 using Libplanet.Headless.Hosting;
 using Libplanet.Headless;
 using Libplanet.Net.Consensus;
+using Libplanet.Types.Assets;
 using Nekoyume;
 
 namespace NineChronicles.Headless.Properties
@@ -54,6 +55,12 @@ namespace NineChronicles.Headless.Properties
         public int TxQuotaPerSigner { get; set; }
 
         public int? MaxTransactionPerBlock { get; set; }
+
+        /// <summary>
+        /// Gets or sets the minimum gas price (in Mead) a transaction must carry to be staged by this node.
+        /// <see langword="null"/> or zero disables the check.  See <see cref="MinGasPriceStagePolicy"/>.
+        /// </summary>
+        public FungibleAssetValue? MinGasPrice { get; set; }
 
         public IActionLoader ActionLoader { get; init; }
 

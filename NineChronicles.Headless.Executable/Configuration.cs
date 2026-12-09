@@ -95,6 +95,10 @@ namespace NineChronicles.Headless.Executable
 
         public int? MaxTransactionPerBlock { get; set; }
 
+        // Minimum gas price (in Mead, e.g. "0.00001") for staging transactions.
+        // "0" disables the check.  Env: Headless__MinGasPrice
+        public string? MinGasPrice { get; set; } = MinGasPriceStagePolicy.DefaultMinGasPriceString;
+
         public AccessControlServiceOptions? AccessControlService { get; set; }
 
         public void Overwrite(
