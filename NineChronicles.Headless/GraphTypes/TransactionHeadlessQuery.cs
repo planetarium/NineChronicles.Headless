@@ -33,6 +33,16 @@ namespace NineChronicles.Headless.GraphTypes
         private static readonly ActivitySource ActivitySource =
             new ActivitySource("NineChronicles.Headless.GraphTypes.TransactionHeadlessQuery");
 
+        /// <summary>
+        /// The maximum number of blocks a single <c>ncTransactions</c> query may scan.
+        /// </summary>
+        public const long MaxNcTransactionsBlockLimit = 100;
+
+        /// <summary>
+        /// How long the <c>actionType</c> pattern may take to match a single action type.
+        /// </summary>
+        public static readonly TimeSpan ActionTypeMatchTimeout = TimeSpan.FromSeconds(1);
+
         public TransactionHeadlessQuery(StandaloneContext standaloneContext)
         {
             Field<NonNullGraphType<LongGraphType>>(
@@ -82,7 +92,7 @@ namespace NineChronicles.Headless.GraphTypes
                     new QueryArgument<NonNullGraphType<LongGraphType>>
                     { Name = "startingBlockIndex", Description = "start block index for query tx." },
                     new QueryArgument<NonNullGraphType<LongGraphType>>
-                    { Name = "limit", Description = "number of block to query." },
+                    { Name = "limit", Description = $"number of block to query. (1 to {MaxNcTransactionsBlockLimit})" },
                     new QueryArgument<NonNullGraphType<StringGraphType>>
                     { Name = "actionType", Description = "filter tx by having actions' type. It is regular expression." },
                     new QueryArgument<ListGraphType<NonNullGraphType<TxStatusType>>>
@@ -101,6 +111,28 @@ namespace NineChronicles.Headless.GraphTypes
                     var limit = context.GetArgument<long>("limit");
                     var actionType = context.GetArgument<string>("actionType");
                     var txStatusFilter = context.GetArgument<List<TxStatus>?>("txStatusFilter");
+
+                    if (startingBlockIndex < 0)
+                    {
+                        throw new ExecutionError(
+                            $"startingBlockIndex must be zero or greater, but {startingBlockIndex} was given.");
+                    }
+
+                    if (limit < 1 || limit > MaxNcTransactionsBlockLimit)
+                    {
+                        throw new ExecutionError(
+                            $"limit must be between 1 and {MaxNcTransactionsBlockLimit}, but {limit} was given.");
+                    }
+
+                    Regex actionTypeRegex;
+                    try
+                    {
+                        actionTypeRegex = new Regex(actionType, RegexOptions.None, ActionTypeMatchTimeout);
+                    }
+                    catch (ArgumentException e)
+                    {
+                        throw new ExecutionError($"actionType is not a valid regular expression: {e.Message}");
+                    }
 
                     var blocks = ListBlocks(blockChain, startingBlockIndex, limit);
                     var transactions = blocks
@@ -121,7 +153,15 @@ namespace NineChronicles.Headless.GraphTypes
                                 }
                             }
 
-                            return Regex.IsMatch(typeId, actionType);
+                            try
+                            {
+                                return actionTypeRegex.IsMatch(typeId.Value);
+                            }
+                            catch (RegexMatchTimeoutException)
+                            {
+                                throw new ExecutionError(
+                                    $"actionType took longer than {ActionTypeMatchTimeout.TotalSeconds} seconds to match.");
+                            }
                         }));
 
                     return transactions;
