@@ -79,8 +79,9 @@ namespace NineChronicles.Headless
             services.TryAddSingleton<TransactionType>();
             services.TryAddSingleton<NodeStateType>();
             services.TryAddSingleton<EvidenceType>();
-            services.TryAddSingleton<BlockQuery>();
-            services.TryAddSingleton<TransactionQuery>();
+            services.TryAddSingleton(_ => ExplorerRangeLimits.Apply(new BlockQuery()));
+            services.TryAddSingleton(provider => ExplorerRangeLimits.Apply(
+                new TransactionQuery(provider.GetRequiredService<IBlockChainContext>())));
             services.TryAddSingleton<ExplorerQuery>();
             services.TryAddSingleton<HelperQuery>();
             services.TryAddSingleton<RawStateQuery>();

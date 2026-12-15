@@ -414,6 +414,82 @@ namespace NineChronicles.Headless.Tests.GraphTypes
             Assert.Equal(tx.Id.ToString(), ncTransaction["id"]);
         }
 
+        [Fact]
+        public async Task NcTransactionsInBlockOrder()
+        {
+            var privateKey = new PrivateKey();
+            var txIds = new List<string>();
+            for (var i = 0; i < 3; i++)
+            {
+                var action = new TransferAsset(default, default, Currencies.Crystal * 1);
+                Transaction tx = _blockChain.MakeTransaction(privateKey, new ActionBase[] { action });
+                txIds.Add(tx.Id.ToString());
+                Block block = _blockChain.ProposeBlock(
+                    _proposer, _blockChain.GetBlockCommit(_blockChain.Tip.Index));
+                _blockChain.Append(block, GenerateBlockCommit(block.Index, block.Hash, _proposer));
+            }
+
+            Assert.Equal(3, _blockChain.Tip.Index);
+
+            Assert.Equal(txIds, await QueryNcTransactionIds(1, TransactionHeadlessQuery.MaxNcTransactionsBlockLimit));
+            Assert.Equal(txIds.Take(2), await QueryNcTransactionIds(1, 2));
+            Assert.Equal(txIds.Skip(1), await QueryNcTransactionIds(2, 2));
+            Assert.Empty(await QueryNcTransactionIds(4, 1));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(TransactionHeadlessQuery.MaxNcTransactionsBlockLimit + 1)]
+        [InlineData(long.MaxValue)]
+        public async Task NcTransactionsRejectsOutOfRangeLimit(long limit)
+        {
+            var result = await ExecuteAsync(
+                $@"query {{
+                    ncTransactions(startingBlockIndex: 0, actionType: "".*"", limit: {limit}) {{ id }}
+                }}");
+            var error = Assert.Single(result.Errors!);
+            Assert.Contains("limit must be between 1 and", error.Message);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(long.MinValue)]
+        public async Task NcTransactionsRejectsNegativeStartingBlockIndex(long startingBlockIndex)
+        {
+            var result = await ExecuteAsync(
+                $@"query {{
+                    ncTransactions(startingBlockIndex: {startingBlockIndex}, actionType: "".*"", limit: 1) {{ id }}
+                }}");
+            var error = Assert.Single(result.Errors!);
+            Assert.Contains("startingBlockIndex must be zero or greater", error.Message);
+        }
+
+        [Fact]
+        public async Task NcTransactionsRejectsInvalidActionTypePattern()
+        {
+            var result = await ExecuteAsync(
+                @"query {
+                    ncTransactions(startingBlockIndex: 0, actionType: ""(["", limit: 1) { id }
+                }");
+            var error = Assert.Single(result.Errors!);
+            Assert.Contains("actionType is not a valid regular expression", error.Message);
+        }
+
+        private async Task<List<string>> QueryNcTransactionIds(long startingBlockIndex, long limit)
+        {
+            var result = await ExecuteAsync(
+                $@"query {{
+                    ncTransactions(startingBlockIndex: {startingBlockIndex}, actionType: ""^transfer_asset.*$"", limit: {limit}) {{ id }}
+                }}");
+            Assert.Null(result.Errors);
+            var ncTransactions =
+                (object[])((Dictionary<string, object>)((ExecutionNode)result.Data!).ToValue()!)["ncTransactions"];
+            return ncTransactions
+                .Select(tx => (string)((Dictionary<string, object>)tx)["id"])
+                .ToList();
+        }
+
         private Task<ExecutionResult> ExecuteAsync(string query)
         {
             var currencyFactory = new CurrencyFactory(() => _blockChain.GetWorldState(_blockChain.Tip.Hash));
