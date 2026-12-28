@@ -199,7 +199,7 @@ namespace NineChronicles.Headless.Tests.GraphTypes
 
             var anonymousTx = StandaloneContextFx.BlockChain!.MakeTransaction(
                 new PrivateKey(),
-                new ActionBase[] { }
+                new ActionBase[] { new DailyReward { avatarAddress = default } }
             );
 
             result = await ExecuteQueryAsync("query { nodeStatus { stagedTxIds } }");
@@ -219,7 +219,7 @@ namespace NineChronicles.Headless.Tests.GraphTypes
 
             var signerTx = StandaloneContextFx.BlockChain.MakeTransaction(
                 privateKey,
-                new ActionBase[] { }
+                new ActionBase[] { new DailyReward { avatarAddress = default } }
             );
 
             var address = privateKey.Address;
